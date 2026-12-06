@@ -14,7 +14,7 @@
     const b=document.getElementById('nvn-b');b.textContent=on?'Kapat':'Aç';b.className=on?'off':''};
   const send=async msg=>{try{const r=await navigator.serviceWorker.ready;(r.active||navigator.serviceWorker.controller)?.postMessage(msg)}catch(e){}};
   const push=()=>{if(on&&cur&&Notification.permission==='granted')send({type:'show',...cur})};
-  const periodic=async()=>{try{const r=await navigator.serviceWorker.ready;if(!r.periodicSync)return;const s=await navigator.permissions.query({name:'periodic-background-sync'});if(s.state==='granted')await r.periodicSync.register('nv-update',{minInterval:3*60*60*1000})}catch(e){}};
+  const periodic=async()=>{try{const r=await navigator.serviceWorker.ready;if(!r.periodicSync)return;const s=await navigator.permissions.query({name:'periodic-background-sync'});if(s.state==='granted')await r.periodicSync.register('nv-update',{minInterval:60*60*1000})}catch(e){}};
   document.getElementById('nvn-b').onclick=async()=>{
     if(on){on=false;try{localStorage.setItem('nv-notify','0')}catch(e){}send({type:'off'});ui();return}
     let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();

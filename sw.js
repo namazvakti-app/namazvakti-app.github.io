@@ -1,9 +1,9 @@
 importScripts('calc.js');
-const CACHE='namaz-vakti-v13';
+const CACHE='namaz-vakti-v14';
 const FILES=['./','./index.html','./manifest.webmanifest','./calc.js','./notify.js','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./badge.png','./day.jpg','./night.jpg'];
 const NAMES=['İmsak','Güneş','Öğle','İkindi','Akşam','Yatsı'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!=='nv-settings').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!=='nv-settings').map(k=>caches.delete(k)))).then(()=>self.clients.claim()).then(reshow))});
 self.addEventListener('fetch',e=>{
   const req=e.request;if(req.method!=='GET')return;
   const url=new URL(req.url),same=url.origin===location.origin;
@@ -31,5 +31,8 @@ self.addEventListener('message',e=>{const m=e.data||{};
   if(m.type==='show'){const s={place:m.place,lat:m.lat,lng:m.lng,on:true};e.waitUntil(saveSet(s).then(()=>show(s)))}
   if(m.type==='off'){e.waitUntil(loadSet().then(s=>saveSet({...(s||{}),on:false})).then(()=>self.registration.getNotifications({tag:'nv-vakitler'})).then(ns=>ns.forEach(x=>x.close())))}
 });
-self.addEventListener('periodicsync',e=>{if(e.tag==='nv-update')e.waitUntil(loadSet().then(s=>s&&s.on?show(s):null))});
-self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if('focus' in c)return c.focus()}return self.clients.openWindow('./')}))});
+const reshow=()=>loadSet().then(s=>s&&s.on?show(s):null).catch(()=>{});
+self.addEventListener('periodicsync',e=>{if(e.tag==='nv-update')e.waitUntil(reshow())});
+// kullanıcı kaydırıp silerse veya "Tümünü temizle" derse, uygulamadan kapatılmadıkça geri koy
+self.addEventListener('notificationclose',e=>{if(e.notification.tag==='nv-vakitler')e.waitUntil(reshow())});
+self.addEventListener('notificationclick',e=>{e.waitUntil(reshow().then(()=>self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if('focus' in c)return c.focus()}return self.clients.openWindow('./')})))});
