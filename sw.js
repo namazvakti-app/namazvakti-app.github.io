@@ -1,5 +1,5 @@
 importScripts('calc.js');
-const CACHE='namaz-vakti-v14';
+const CACHE='namaz-vakti-v15';
 const FILES=['./','./index.html','./manifest.webmanifest','./calc.js','./notify.js','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./badge.png','./day.jpg','./night.jpg'];
 const NAMES=['İmsak','Güneş','Öğle','İkindi','Akşam','Yatsı'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
@@ -20,7 +20,8 @@ const p2=x=>String(x).padStart(2,'0');
 const trNow=()=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).reduce((o,x)=>(o[x.type]=x.value,o),{});return new Date(+p.year,p.month-1,+p.day,+p.hour,+p.minute,+p.second)};
 const HM=['Muharrem','Safer','Rebiülevvel','Rebiülahir','Cemaziyelevvel','Cemaziyelahir','Recep','Şaban','Ramazan','Şevval','Zilkade','Zilhicce'];
 const hijri=d=>{try{const o={};new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'numeric',year:'numeric'}).formatToParts(d).forEach(x=>o[x.type]=x.value);return `${parseInt(o.day)} ${HM[parseInt(o.month)-1]} ${parseInt(o.year)}`}catch(e){return ''}};
-async function show(s){
+let lastShow=0;
+async function show(s){lastShow=Date.now();
   const n=trNow(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate(),12),T=calc(d,s.lat,s.lng);
   const f=i=>`${NAMES[i]} ${p2(T[i].getHours())}:${p2(T[i].getMinutes())}`;
   const h=hijri(d),title=s.place;
@@ -34,5 +35,8 @@ self.addEventListener('message',e=>{const m=e.data||{};
 const reshow=()=>loadSet().then(s=>s&&s.on?show(s):null).catch(()=>{});
 self.addEventListener('periodicsync',e=>{if(e.tag==='nv-update')e.waitUntil(reshow())});
 // kullanıcı kaydırıp silerse veya "Tümünü temizle" derse, uygulamadan kapatılmadıkça geri koy
-self.addEventListener('notificationclose',e=>{if(e.notification.tag==='nv-vakitler')e.waitUntil(reshow())});
-self.addEventListener('notificationclick',e=>{e.waitUntil(reshow().then(()=>self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if('focus' in c)return c.focus()}return self.clients.openWindow('./')})))});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+self.addEventListener('notificationclose',e=>{if(e.notification.tag!=='nv-vakitler')return;
+  // bildirim yenilenirken gelen kapanmaları yok say; gerçekten silindiyse ve son 10 saniyede gösterilmediyse geri koy
+  e.waitUntil(wait(1500).then(()=>self.registration.getNotifications({tag:'nv-vakitler'})).then(ns=>ns.length||Date.now()-lastShow<10000?null:reshow()).catch(()=>{}))});
+self.addEventListener('notificationclick',e=>{e.waitUntil((self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if('focus' in c)return c.focus()}return self.clients.openWindow('./')})))});
