@@ -1,0 +1,114 @@
+---
+name: semicalm-uygulamalari
+description: "semicalm'in Kakuro, Robotu Eve Götür ve Namaz Vakti web uygulamalarının bakımı. Hata düzeltme, test, PR açma ve birleştirme, lisans, GitHub ayarları."
+---
+
+# semicalm uygulamaları
+
+Kullanıcı Türkçe konuşur ve teknik olmayan biridir. Her zaman Türkçe, sade ve kısa yaz:
+jargon gerekiyorsa bir cümleyle açıkla, adım adım ve tıklanacak butonun adıyla tarif et
+("Merge pull request" → "Confirm merge"). Bir işi bitirince ne yapıldığını, neyin
+kullanıcıya kaldığını ve doğrulanamayanı açıkça söyle.
+
+## Depolar
+
+Üçü de **public** ve **GitHub Pages** ile yayında. Ücretsiz planda Pages yalnızca public
+depoda çalışır: private yapma önerme (siteler kapanır).
+
+| Uygulama | Depo | Canlı adres | Dosyalar |
+|---|---|---|---|
+| Kakuro bulmacası | `Kakuro-Puzzle/kakuro-bulmaca-app` | https://kakuro-puzzle.github.io/kakuro-bulmaca-app/ | `index.html` (tüm oyun), `sw.js`, `manifest.webmanifest`, `fonts/`, `icons/` |
+| Robotu Eve Götür (4–6 yaş kodlama oyunu) | `robotu-eve-app/robotu-eve-app.github.io` | https://robotu-eve-app.github.io/ | `index.html` (tüm oyun), `sw.js`, `manifest.webmanifest`, ikonlar |
+| Namaz Vakti (81 il, ilçeler, Diyanet yöntemi) | `namazvakti-app/namazvakti-app.github.io` | https://namazvakti-app.github.io/ | `index.html` (il/ilçe verisi `const D=[...]` tek satırda), `calc.js` (vakit hesabı), `notify.js` (kalıcı bildirim), `sw.js`, `day.jpg`, `night.jpg` |
+
+Hepsi derleme adımı olmayan, tek dosyalı, internetsiz çalışan PWA'lar. Varsayılan dal `main`.
+
+Ortak özellikler:
+- Service worker'lar kendi dosyaları için **önce ağ, sonra önbellek** kullanır; kod
+  değişikliği için önbellek sürümünü (`CACHE`) artırmak gerekmez. Kullanıcılar uygulamayı
+  internete bağlıyken bir kez açınca güncellenir.
+- Lisans: üçünde de MIT, `Copyright (c) 2026 semicalm`.
+- Kayıtlar `localStorage`'da: Kakuro `kakuro-save`, `kakuro-best`; Robot `robot-eve-v1`;
+  Namaz Vakti `nv2` (seçilen il/ilçe **sıra numarasıyla**: `{pi,di,view}`), `nv-notify`.
+  Namaz Vakti'de koordinat düzeltmesi göç gerektirmez; bildirim uygulama açılınca yenilenir.
+
+## Hesap bilgileri
+
+- GitHub kullanıcı adı: **semicalm** (eski adı spehlivan2018-bot; değiştirildi).
+- Commit e-postası (gizli): `364479460+semicalm@users.noreply.github.com`.
+  "Keep my email private" ve "Block command line pushes that expose my email" açık.
+  Kişisel e-postayı hiçbir commit'e, dosyaya ya da dış servise yazma.
+- Kullanıcı adı değiştirme, dal silme, depo silme/görünürlük değiştirme senin yapabileceğin
+  işler değil: kullanıcıya adım adım tarif et.
+
+## İş akışı (bu ortamda denenmiş, çalışan yol)
+
+1. **Depoyu ekle ve klonla.** Depo oturumda yoksa önce `add_repo` (access: `push`), sonra
+   `git clone --depth 1 https://github.com/<sahip>/<depo> /home/user/<depo>`.
+2. **Dal aç:** `main`'e doğrudan commit atma. `git fetch --depth=1 origin main` ve
+   `git checkout -B claude/<konu> FETCH_HEAD`.
+3. **Commit:** `git -c user.name=Claude -c user.email=noreply@anthropic.com commit`,
+   mesaj Türkçe; sonuna oturumun istediği atıf satırlarını ekle.
+4. **Push:** `git -c push.negotiate=true push -u origin <dal>` (hata olursa 2/4/8/16 sn
+   bekleyerek en fazla 4 kez dene). Sonra `git ls-remote origin <dal>` ile doğrula.
+5. **Takip ayarı** (sığ klonda `-u` takibi kuramaz, Stop hook "no remote branch" der):
+   ```
+   git config --add remote.origin.fetch '+refs/heads/claude/*:refs/remotes/origin/claude/*'
+   git config branch.<dal>.remote origin
+   git config branch.<dal>.merge refs/heads/<dal>
+   git fetch -q origin
+   ```
+6. **PR aç:** `gh pr create` çalışmaz (GraphQL kapalı). REST kullan:
+   `gh api repos/<sahip>/<depo>/pulls -f title=... -f head=<dal> -f base=main -f body=...`
+   Gövde Türkçe: sorun, çözüm, nasıl test edildiği; sonda istenen atıf satırları.
+7. **Birleştirme yalnızca kullanıcı "birleştir/evet" deyince:**
+   `gh api -X PUT repos/<sahip>/<depo>/pulls/<n>/merge -f merge_method=merge`,
+   sonra ana daldaki dosyayı `gh api repos/.../contents/<dosya>` ile okuyup değişikliği doğrula.
+8. **Dal silinemez** (API ve `push --delete` proxy'de 403). Kullanıcıya PR sayfasındaki
+   "Delete branch" butonunu söyle.
+
+## Test
+
+Ağ kısıtı: `robotu-eve-app.github.io` ve `namazvakti-app.github.io` bu ortamdan açılamaz
+(proxy 403). `kakuro-puzzle.github.io` açılır. Canlı siteyi doğrulayamıyorsan bunu söyle ve
+kullanıcının telefonundan kontrol etmesini iste.
+
+Uygulamaları **yerelde** test et: Node ile küçük bir statik sunucu kur (doğru Content-Type
+ile), Playwright Chromium'u telefon boyutunda (390×844, `isMobile`, `hasTouch`) aç;
+`pageerror` ve konsol hatalarını topla, ekranda taşma olup olmadığını kontrol et. Animasyonlu
+"hint" butonlarına tıklarken `{force:true}` kullan. Script'leri ve çıktıları scratchpad'e koy.
+
+Uygulamaya özel kontroller:
+- **Kakuro:** `index.html` içindeki üretici kodunu (`const LV=` ile `/* ---------- Durum`
+  arası) bir modüle çıkar; her seviyede çok sayıda bulmaca üret, toplamları ve tekrarsızlığı
+  doğrula, bağımsız bir geri izleme çözücüsüyle **tek çözüm** olduğunu say. Tarayıcıda bulmacayı
+  çözdür (çözüm `localStorage['kakuro-save'].sol`), yeniden yüklemede ilerlemenin korunduğunu ve
+  "Tebrikler" ekranını kontrol et. Zor bulmaca masaüstünde ~3 sn'ye kadar sürebilir (normal).
+- **Robotu Eve Götür:** `BASE` bölümlerini ve `makeLevel(n)` ile üretilenleri `solve()` ile
+  çöz; hepsi çözülebilir olmalı. Tarayıcıda bölümleri oynat (hareket molasında `#mvGo`
+  bekletir; testte `disabled=false` yapılabilir). Süre sınırı senaryosu için `robot-eve-v1`'i
+  `used` sınıra yakın olacak şekilde önceden yaz.
+- **Namaz Vakti:** İlçe koordinatlarını bağımsız veriyle karşılaştır: `npm pack cities.json`
+  (GeoNames; ayrı boş klasöre aç, çalıştırma, Python'u `-I` ile oku). Her ilçe noktasına en
+  yakın referans noktanın bağlı olduğu ilçe (`admin2.json`) aynı ilçe mi bak. Aynı adlı köy
+  tuzağına dikkat (Kadıköy hatası buydu: Silivri'deki Kadıköy köyü). Şüpheli çıkanları tek tek
+  değerlendir; sınır/yazım farkı (19 Mayıs/Ondokuzmayıs, Bahşili/Bahşılı) hata değildir.
+  Düzeltmeden sonra komşu ilçeyle vakitleri karşılaştır.
+
+## Geçmişte yapılanlar (tekrar önerme)
+
+- Kakuro README'deki oyun linki düzeltildi; "Yeni"/seviye değişiminde, başlanmış bulmaca için
+  "Yeni bulmaca?" onay penceresi eklendi (`askNew`, `#ask`).
+- Robot: süre bölüm kazanılınca dolup ebeveyn süre ekleyince oyunun kilitli kalması
+  düzeltildi (`solved` bayrağı; sonraki bölüme geçer).
+- Namaz Vakti: Kadıköy koordinatı `40.991,29.027` yapıldı; 922 ilçe ve 81 il merkezi
+  tarandı, başka hata yok.
+- Üç depoya MIT lisansı eklendi. Boş `robotu-eve-app` deposu kullanıcı tarafından silindi.
+
+## Bilinen sınırlar
+
+- Namaz Vakti bildirimindeki site adresi ("namazvakti-…") ve zaman ("9 sa.") Chrome/Android
+  tarafından eklenir; web uygulaması gizleyemez. Tek yol Play Store için TWA paketlemek
+  (geliştirici hesabı 25 $). Bildirim, uygulama açılınca yenilenir.
+- Kakuro'da `combos()` ve `.combo` stilleri kullanılmıyor; `wrongShown`/`lock` ipucu
+  altyapısı da şu an pasif. Bunlar hata değil.
