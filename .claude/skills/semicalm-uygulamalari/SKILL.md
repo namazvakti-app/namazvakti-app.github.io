@@ -17,7 +17,7 @@ depoda çalışır: private yapma önerme (siteler kapanır).
 
 | Uygulama | Depo | Canlı adres | Dosyalar |
 |---|---|---|---|
-| Kakuro bulmacası | `Kakuro-Puzzle/kakuro-bulmaca-app` | https://kakuro-puzzle.github.io/kakuro-bulmaca-app/ | `index.html` (tüm oyun), `sw.js`, `manifest.webmanifest`, `fonts/`, `icons/` |
+| Kakuro bulmacası | `Kakuro-Puzzle/kakuro-puzzle.github.io` | https://kakuro-puzzle.github.io/ | `index.html` (tüm oyun), `sw.js`, `manifest.webmanifest`, `fonts/`, `icons/` |
 | Robotu Eve Götür (4–6 yaş kodlama oyunu) | `robotu-eve-app/robotu-eve-app.github.io` | https://robotu-eve-app.github.io/ | `index.html` (tüm oyun), `sw.js`, `manifest.webmanifest`, ikonlar |
 | Namaz Vakti (81 il, ilçeler, Diyanet yöntemi) | `namazvakti-app/namazvakti-app.github.io` | https://namazvakti-app.github.io/ | `index.html` (il/ilçe verisi `const D=[...]` tek satırda), `calc.js` (vakit hesabı), `notify.js` (kalıcı bildirim), `sw.js`, `day.jpg`, `night.jpg` |
 
@@ -97,6 +97,9 @@ Uygulamaya özel kontroller:
 
 ## Geçmişte yapılanlar (tekrar önerme)
 
+- Kakuro deposunun adı `kakuro-bulmaca-app` iken `kakuro-puzzle.github.io` yapıldı (kısa link
+  için, kullanıcı değiştirdi). Eski `.../kakuro-bulmaca-app/` linki artık 404 verir; GitHub Pages
+  eski yolu yönlendirmez.
 - Kakuro README'deki oyun linki düzeltildi; "Yeni"/seviye değişiminde, başlanmış bulmaca için
   "Yeni bulmaca?" onay penceresi eklendi (`askNew`, `#ask`).
 - Robot: süre bölüm kazanılınca dolup ebeveyn süre ekleyince oyunun kilitli kalması
