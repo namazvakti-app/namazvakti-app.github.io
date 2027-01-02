@@ -233,10 +233,15 @@ Uygulamaya özel kontroller:
     `GENEL_FROM='2027-01-01'` (yılbaşı, tüm zamanlar), `GENEL_MIN=1` (gün şartı şimdilik yok), `AKTIF_GUN=7`.
     Herkes **kendi oynadığı günlerin ortalamasıyla** sıralanır (ağırlıklı ortalama denendi, kullanıcı istemedi).
     Eşitlikte çok gün, sonra en yüksek tek gün puanı, sonra ad (`localeCompare('tr')`). İlk 20.
-    Son 7 günde oynamayan listede görünmez (puanı silinmez, oynayınca geri gelir). Seri 🔥N (≥2 gösterilir):
-    arka arkaya oynanan gün; bir gün oynanmazsa baştan başlar, bugün henüz oynamadıysa dünden geriye sayılır.
-    `me` {avg,n,best,streak,rank|null,need,inactive}; yanıtta `today` (başlangıç kontrolü sunucu tarihiyle).
+    Son 7 günde oynamayan listede görünmez (puanı silinmez, oynayınca geri gelir).
+    Genel listede gün sayısı ismin yanında parantez içinde: "Ali (10)" ("10 gün" yazılmaz); alttaki açıklamada
+    "ismin yanındaki sayı kaç gün oynandığını gösterir". Genel ve Dün sekmelerinde 🔥 YOK.
+    `me` {avg,n,best,rank|null,need,inactive}; yanıtta `today` (başlangıç kontrolü sunucu tarihiyle).
     Üstte tarih/kişi sayısı satırı yok (kullanıcı istemedi). Ad: son oynanan gündeki ad.
+  - **Seri 🔥** (kullanıcı kararı): yalnızca **Bugün** sekmesinde isimlerin yanında (≥2). Sunucu `streak(pid,day)`:
+    o güne kadar arka arkaya oynanan gün, tüm kayıtlardan (yılbaşıyla sınırlı değil); bir gün oynanmazsa baştan.
+    Bugünün `/board` ve `/score` yanıtında `top[].streak` (`board(day,pid,see,withStreak)`). Altında `#boardFire`:
+    "🔥 işaretinin yanındaki sayı, oyuncunun günün oyununu kaç gün üst üste oynadığını gösterir. Bir gün oynamazsan baştan başlar."
     **Puanlar silinmez**: 40 günden eskilerde yalnızca `grid=NULL,pub=0` ve `ips` silinir.
     Türkçe ek yardımcısı `ekle(w,'dan'|'da')` ("1 Ocak'tan", "1 Ocak'ta").
   - **Yerleştirme önizlemesi:** Harf kutuya konunca (`G.tmp`) `scoreGrid` ile oluşacak kelime(ler)
